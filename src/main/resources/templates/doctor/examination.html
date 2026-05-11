@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khám bệnh - MediCare+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .card { border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .card-header { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+        .btn-primary { background: linear-gradient(135deg, #11998e, #38ef7d); border: none; }
+        .prescription-item { background: #f8f9fa; border-radius: 10px; padding: 10px; margin-bottom: 10px; cursor: pointer; }
+        .prescription-item:hover { background: #e9ecef; }
+        .prescription-list { max-height: 400px; overflow-y: auto; }
+        .stock-low { color: #dc3545; font-weight: bold; }
+        .error-alert { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; display: none; }
+        .error-alert.show { display: block; }
+    </style>
+</head>
+<body>
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-stethoscope"></i> Khám bệnh</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Patient Info -->
+                    <div class="alert alert-info">
+                        <h5>Thông tin bệnh nhân</h5>
+                        <p class="mb-0"><strong>Họ tên:</strong> <span th:text="${appointment.patient.profile.fullName}">-</span></p>
+                        <p class="mb-0"><strong>Giờ khám:</strong> <span th:text="${appointment.appointmentTime}">-</span></p>
+                        <p class="mb-0"><strong>Lý do:</strong> <span th:text="${appointment.reason != null ? appointment.reason : 'Không có'}">-</span></p>
+                    </div>
+
+                    <!-- Error Alert -->
+                    <div id="stockErrorAlert" class="error-alert">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span id="stockErrorMessage"></span>
+                    </div>
+
+                    <form id="examForm" th:action="@{/doctor/examination/save}" method="post">
+                        <input type="hidden" name="appointmentId" th:value="${appointment.appointmentId}">
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Triệu chứng</label>
+                                    <textarea name="symptoms" class="form-control" rows="3"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
+                                    <textarea name="diagnosis" class="form-control" rows="3" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Dấu hiệu sinh tồn</label>
+                                    <textarea name="vitalSigns" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Ghi chú lâm sàng</label>
+                                    <textarea name="clinicalNotes" class="form-control" rows="3"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Phác đồ điều trị</label>
+                                    <textarea name="treatmentPlan" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Medicine Selection -->
+                        <div class="card mt-3">
+                            <div class="card-header py-2">
+                                <h6 class="mb-0"><i class="fas fa-pills"></i> Kê đơn thuốc</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <label>Tìm kiếm thuốc</label>
+                                            <input type="text" id="medicineSearch" class="form-control" placeholder="Nhập tên thuốc...">
+                                        </div>
+                                        <div id="medicineList" class="prescription-list border rounded p-2">
+                                            <div th:each="m : ${medicines}" class="prescription-item p-2 border-bottom"
+                                                 th:attr="data-id=${m.medicineId}, data-name=${m.medicineName}, data-price=${m.price}, data-unit=${m.unit}, data-stock=${m.stockQuantity}">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <strong th:text="${m.medicineName}">-</strong>
+                                                        <small class="text-muted d-block">Giá: <span th:text="${m.price}"></span>đ/<span th:text="${m.unit}"></span></small>
+                                                        <small th:class="${m.stockQuantity < 50} ? 'stock-low' : ''">Tồn kho: <span th:text="${m.stockQuantity}"></span></small>
+                                                    </div>
+                                                    <div>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary add-medicine">
+                                                            <i class="fas fa-plus"></i> Thêm
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label>Danh sách thuốc đã kê</label>
+                                        <div id="prescriptionItems" class="border rounded p-2" style="min-height: 250px;">
+                                            <p class="text-muted text-center">Chưa có thuốc nào trong đơn</p>
+                                        </div>
+                                        <input type="hidden" id="prescriptionsData" name="prescriptions">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="/doctor/waiting-list" class="btn btn-secondary">Quay lại</a>
+                            <button type="submit" class="btn btn-primary">Lưu kết quả khám</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        var prescriptionItems = [];
+
+        function showError(message) {
+            $('#stockErrorMessage').text(message);
+            $('#stockErrorAlert').addClass('show');
+            setTimeout(function() {
+                $('#stockErrorAlert').removeClass('show');
+            }, 3000);
+        }
+
+        function updatePrescriptionList() {
+            var listDiv = $('#prescriptionItems');
+            if (prescriptionItems.length === 0) {
+                listDiv.html('<p class="text-muted text-center">Chưa có thuốc nào trong đơn</p>');
+                $('#prescriptionsData').val('');
+                return;
+            }
+
+            var html = '<table class="table table-sm"><thead><tr><th>Tên thuốc</th><th>Số lượng</th><th>Cách dùng</th><th>Thao tác</th></tr></thead><tbody>';
+            for (var i = 0; i < prescriptionItems.length; i++) {
+                var item = prescriptionItems[i];
+                html += '<tr>' +
+                    '<td><strong>' + item.medicineName + '</strong></td>' +
+                    '<td>' + item.quantity + '</td>' +
+                    '<td>' + item.dosageInstruction + ' (' + item.frequency + ', ' + item.durationDays + ' ngày)</td>' +
+                    '<td><button type="button" class="btn btn-sm btn-danger remove-medicine" data-index="' + i + '"><i class="fas fa-trash"></i></button></td>' +
+                    '</tr>';
+            }
+            html += '</tbody></table>';
+            listDiv.html(html);
+
+            var prescriptionsData = [];
+            for (var i = 0; i < prescriptionItems.length; i++) {
+                var item = prescriptionItems[i];
+                prescriptionsData.push({
+                    medicineId: item.medicineId,
+                    quantity: item.quantity,
+                    dosageInstruction: item.dosageInstruction,
+                    frequency: item.frequency,
+                    durationDays: item.durationDays
+                });
+            }
+            $('#prescriptionsData').val(JSON.stringify(prescriptionsData));
+
+            $('.remove-medicine').off('click').on('click', function() {
+                var index = $(this).data('index');
+                prescriptionItems.splice(index, 1);
+                updatePrescriptionList();
+            });
+        }
+
+        $(document).on('click', '.add-medicine', function() {
+            var parentDiv = $(this).closest('.prescription-item');
+            var medicineId = parentDiv.data('id');
+            var medicineName = parentDiv.data('name');
+            var unitPrice = parentDiv.data('price');
+            var stockQuantity = parentDiv.data('stock');
+            var unit = parentDiv.data('unit');
+
+            var maxStock = stockQuantity;
+            var defaultQty = maxStock >= 10 ? 10 : maxStock;
+            var quantity = prompt('Nhập số lượng (tồn kho: ' + maxStock + ' ' + unit + '):', defaultQty);
+
+            if (quantity && parseInt(quantity) > 0) {
+                var qty = parseInt(quantity);
+
+                if (qty > maxStock) {
+                    showError('Không đủ thuốc "' + medicineName + '"! Chỉ còn ' + maxStock + ' ' + unit);
+                    return;
+                }
+
+                var dosage = prompt('Cách dùng:', 'Uống sau ăn') || 'Uống sau ăn';
+                var frequency = prompt('Tần suất:', '2 lần/ngày') || '2 lần/ngày';
+                var duration = prompt('Số ngày dùng:', '5') || '5';
+
+                var existingIndex = -1;
+                for (var i = 0; i < prescriptionItems.length; i++) {
+                    if (prescriptionItems[i].medicineId == medicineId) {
+                        existingIndex = i;
+                        break;
+                    }
+                }
+
+                if (existingIndex !== -1) {
+                    var totalQty = prescriptionItems[existingIndex].quantity + qty;
+                    if (totalQty > maxStock) {
+                        showError('Tổng số lượng thuốc "' + medicineName + '" vượt quá tồn kho!');
+                        return;
+                    }
+                    prescriptionItems[existingIndex].quantity = totalQty;
+                } else {
+                    prescriptionItems.push({
+                        medicineId: medicineId,
+                        medicineName: medicineName,
+                        quantity: qty,
+                        unitPrice: unitPrice,
+                        dosageInstruction: dosage,
+                        frequency: frequency,
+                        durationDays: parseInt(duration)
+                    });
+                }
+                updatePrescriptionList();
+            }
+        });
+
+        $('#medicineSearch').on('keyup', function() {
+            var search = $(this).val().toLowerCase();
+            $('.prescription-item').each(function() {
+                var name = $(this).find('strong').text().toLowerCase();
+                if (name.indexOf(search) > -1) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
+        });
+
+        $('#examForm').on('submit', function(e) {
+            if ($('textarea[name="diagnosis"]').val().trim() === '') {
+                showError('Vui lòng nhập chẩn đoán!');
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

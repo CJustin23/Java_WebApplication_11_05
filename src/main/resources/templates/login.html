@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - Nền tảng Y tế Số</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f2b3d 0%, #1a4a6f 50%, #2c7da0 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng nền */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="rgba(255,255,255,0.05)" fill-opacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,165.3C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>') no-repeat bottom;
+            background-size: cover;
+            bottom: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-card {
+            max-width: 480px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+
+        .login-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #1e3c5c 0%, #2a5f8a 100%);
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .login-header::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: inherit;
+            border-radius: 0 0 50% 50%;
+        }
+
+        .logo-icon {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon i {
+            font-size: 35px;
+            color: white;
+        }
+
+        .login-header h2 {
+            color: white;
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .login-header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .login-body {
+            padding: 40px 35px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #1e3c5c;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: block;
+        }
+
+        .input-group-custom {
+            position: relative;
+        }
+
+        .input-group-custom i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 18px;
+            z-index: 1;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            padding: 14px 15px 14px 45px;
+            border: 2px solid #e5e7eb;
+            border-radius: 14px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f9fafb;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            border-color: #2a5f8a;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(42, 95, 138, 0.1);
+        }
+
+        .form-control-custom.is-invalid {
+            border-color: #dc2626;
+            background-image: none;
+        }
+
+        .invalid-feedback-custom {
+            display: none;
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 6px;
+            margin-left: 12px;
+        }
+
+        .invalid-feedback-custom.show {
+            display: block;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #1e3c5c 0%, #2a5f8a 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            font-weight: 600;
+            font-size: 16px;
+            width: 100%;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(30, 60, 92, 0.4);
+        }
+
+        .checkbox-custom {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #4b5563;
+        }
+
+        .checkbox-custom input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #2a5f8a;
+        }
+
+        .register-link {
+            text-align: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .register-link a {
+            color: #2a5f8a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
+        .demo-card {
+            background: #f0f9ff;
+            border-radius: 16px;
+            padding: 15px;
+            margin-top: 25px;
+            border: 1px solid #dbeafe;
+        }
+
+        .demo-card p {
+            margin: 0;
+            font-size: 13px;
+            color: #1e3c5c;
+        }
+
+        .demo-card strong {
+            color: #2a5f8a;
+        }
+
+        .alert-custom {
+            border-radius: 14px;
+            margin-bottom: 25px;
+            padding: 14px 18px;
+        }
+
+        @media (max-width: 576px) {
+            .login-body {
+                padding: 30px 25px;
+            }
+            .login-header {
+                padding: 30px 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="logo-icon">
+                <i class="fas fa-hospital-user"></i>
+            </div>
+            <h2>Chào mừng trở lại</h2>
+            <p>Đăng nhập để tiếp tục sử dụng dịch vụ y tế</p>
+        </div>
+        <div class="login-body">
+            <!-- Alert messages -->
+            <div th:if="${error}" class="alert alert-danger alert-custom alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle"></i> <span th:text="${error}">Sai tên đăng nhập hoặc mật khẩu</span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div th:if="${message}" class="alert alert-success alert-custom alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle"></i> <span th:text="${message}"></span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div th:if="${param.registered}" class="alert alert-success alert-custom alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle"></i> Đăng ký thành công! Vui lòng đăng nhập.
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div th:if="${param.logout}" class="alert alert-info alert-custom alert-dismissible fade show" role="alert">
+                <i class="fas fa-info-circle"></i> Bạn đã đăng xuất thành công
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <form id="loginForm" th:action="@{/login}" method="post" novalidate>
+                <div class="form-group">
+                    <label>Tên đăng nhập / Email</label>
+                    <div class="input-group-custom">
+                        <i class="fas fa-envelope"></i>
+                        <input type="text" name="username" id="username" class="form-control-custom"
+                               placeholder="Nhập tên đăng nhập hoặc email" autofocus>
+                    </div>
+                    <div id="usernameError" class="invalid-feedback-custom">
+                        Vui lòng nhập tên đăng nhập hoặc email
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <div class="input-group-custom">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" id="password" class="form-control-custom"
+                               placeholder="Nhập mật khẩu">
+                    </div>
+                    <div id="passwordError" class="invalid-feedback-custom">
+                        Vui lòng nhập mật khẩu
+                    </div>
+                </div>
+
+                <div class="form-group d-flex justify-content-between align-items-center">
+                    <label class="checkbox-custom">
+                        <input type="checkbox" name="remember-me">
+                        <span>Ghi nhớ đăng nhập</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn btn-login">
+                    <i class="fas fa-sign-in-alt"></i> Đăng nhập
+                </button>
+            </form>
+
+            <div class="register-link">
+                <p>Chưa có tài khoản? <a th:href="@{/register}">Đăng ký ngay</a></p>
+            </div>
+
+            <div class="demo-card">
+                <p><i class="fas fa-info-circle"></i> <strong>Tài khoản mặc định:</strong> admin / 123456</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    var loginForm = document.getElementById('loginForm');
+    var usernameInput = document.getElementById('username');
+    var passwordInput = document.getElementById('password');
+    var usernameError = document.getElementById('usernameError');
+    var passwordError = document.getElementById('passwordError');
+    var hasSubmitted = false;
+
+    function validateUsername() {
+        var username = usernameInput.value.trim();
+        if (username === '') {
+            usernameInput.classList.add('is-invalid');
+            usernameError.classList.add('show');
+            return false;
+        } else {
+            usernameInput.classList.remove('is-invalid');
+            usernameError.classList.remove('show');
+            return true;
+        }
+    }
+
+    function validatePassword() {
+        var password = passwordInput.value.trim();
+        if (password === '') {
+            passwordInput.classList.add('is-invalid');
+            passwordError.classList.add('show');
+            return false;
+        } else {
+            passwordInput.classList.remove('is-invalid');
+            passwordError.classList.remove('show');
+            return true;
+        }
+    }
+
+    function validateForm() {
+        var isUsernameValid = validateUsername();
+        var isPasswordValid = validatePassword();
+        return isUsernameValid && isPasswordValid;
+    }
+
+    function clearErrorOnInput() {
+        if (hasSubmitted) {
+            if (this.id === 'username') {
+                usernameInput.classList.remove('is-invalid');
+                usernameError.classList.remove('show');
+            } else if (this.id === 'password') {
+                passwordInput.classList.remove('is-invalid');
+                passwordError.classList.remove('show');
+            }
+        }
+    }
+
+    usernameInput.addEventListener('input', clearErrorOnInput);
+    passwordInput.addEventListener('input', clearErrorOnInput);
+
+    loginForm.addEventListener('submit', function(event) {
+        hasSubmitted = true;
+        if (!validateForm()) {
+            event.preventDefault();
+            if (usernameInput.value.trim() === '') {
+                usernameInput.focus();
+            } else if (passwordInput.value.trim() === '') {
+                passwordInput.focus();
+            }
+        }
+    });
+</script>
+</body>
+</html>

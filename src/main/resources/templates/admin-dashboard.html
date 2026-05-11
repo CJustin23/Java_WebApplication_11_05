@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MediCare+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .card { border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-top: 30px; }
+        .card-header { background: linear-gradient(135deg, #1e3c5c, #2a5f8a); color: white; border-radius: 15px 15px 0 0; }
+        .list-group-item { border: none; padding: 12px 20px; }
+        .list-group-item.active { background: linear-gradient(135deg, #1e3c5c, #2a5f8a); border: none; }
+        .list-group-item:hover:not(.active) { background: #f8f9fa; cursor: pointer; }
+        .alert { border-radius: 12px; border: none; }
+        .logout-link { color: #dc3545 !important; }
+        .logout-link:hover { background: #dc3545 !important; color: white !important; }
+        .menu-link { text-decoration: none; color: #333; display: block; }
+        .menu-link:hover { text-decoration: none; color: #2a5f8a; }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-shield-alt"></i> ADMIN</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!-- Sidebar Menu -->
+                <div class="col-md-3">
+                    <ul class="list-group">
+                        <li class="list-group-item active"><a href="/admin/dashboard" class="menu-link"><i class="fas fa-home"></i> Trang chủ</a></li>
+                        <li class="list-group-item"><a href="/admin/medicines" class="menu-link"><i class="fas fa-pills"></i> Quản lý thuốc</a></li>
+                        <li class="list-group-item"><a href="/admin/prescriptions" class="menu-link"><i class="fas fa-prescription"></i> Quản lý đơn thuốc</a></li>
+                        <li class="list-group-item logout-link"><a href="/logout" class="menu-link"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a></li>
+                    </ul>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-md-9">
+                    <!-- Welcome -->
+                    <div class="alert alert-primary">
+                        <i class="fas fa-hospital-user"></i>
+                        <h3>Xin chào, <span th:text="${user.fullName}">System Admin</span></h3>
+                        <p class="mb-0">Chào mừng đến với hệ thống quản trị.</p>
+                    </div>
+
+
+                    <!-- Biểu đồ 1: Doanh thu theo tháng (Bar Chart) -->
+                    <div class="card mt-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line"></i> Thống kê doanh thu theo tháng</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="revenueChart" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Biểu đồ 2: Top 5 bác sĩ có lượt khám nhiều nhất -->
+                    <div class="card mt-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-trophy"></i> Top 5 bác sĩ có lượt khám nhiều nhất</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="doctorChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:inline="javascript">
+    /* Lấy dữ liệu từ server */
+    var revenueByMonth = /*[[${stats.revenueByMonth}]]*/ {};
+    var topDoctors = /*[[${stats.topDoctors}]]*/ [];
+
+    /* 1. Biểu đồ doanh thu theo tháng (Bar Chart) */
+    var revenueMonths = Object.keys(revenueByMonth);
+    var revenueCounts = Object.values(revenueByMonth);
+
+    if (revenueMonths.length > 0) {
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: revenueMonths,
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: revenueCounts,
+                    backgroundColor: '#2a5f8a',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+
+
+    /* 2. Biểu đồ Top 5 bác sĩ (Bar Chart) */
+    var doctorNames = [];
+    var doctorCounts = [];
+    for (var i = 0; i < topDoctors.length; i++) {
+        doctorNames.push(topDoctors[i].doctorName);
+        doctorCounts.push(topDoctors[i].completedCount);
+    }
+
+    if (doctorNames.length > 0) {
+        new Chart(document.getElementById('doctorChart'), {
+            type: 'bar',
+            data: {
+                labels: doctorNames,
+                datasets: [{
+                    label: 'Số ca khám',
+                    data: doctorCounts,
+                    backgroundColor: '#2a5f8a',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    } else {
+        document.getElementById('doctorChart').style.display = 'none';
+        document.getElementById('doctorChart').insertAdjacentHTML('afterend', '<div class="text-center text-muted py-4">Chưa có dữ liệu</div>');
+    }
+</script>
+</body>
+</html>

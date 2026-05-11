@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý đơn thuốc - MediCare+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .card { border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-top: 30px; }
+        .card-header { background: linear-gradient(135deg, #1e3c5c, #2a5f8a); color: white; }
+        .status-pending { background: #fff3cd; color: #856404; padding: 3px 10px; border-radius: 15px; font-size: 12px; }
+        .status-dispensed { background: #d4edda; color: #155724; padding: 3px 10px; border-radius: 15px; font-size: 12px; }
+        .btn-dispense { background: #28a745; color: white; border: none; }
+        .btn-dispense:hover { background: #218838; }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-prescription"></i> Quản lý đơn thuốc</h4>
+        </div>
+        <div class="card-body">
+            <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+            <div th:if="${prescriptions.empty}" class="text-center py-4">
+                <p>Không có đơn thuốc nào đang chờ cấp phát.</p>
+            </div>
+
+            <div th:unless="${prescriptions.empty}">
+                <table class="table table-bordered">
+                    <thead class="table-dark">
+                    <tr><th>Mã đơn</th><th>Bệnh nhân</th><th>Bác sĩ</th><th>Ngày kê</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${prescriptions}">
+                        <td th:text="${p.prescriptionCode}">-</td>
+                        <td th:text="${p.patientName}">-</td>
+                        <td th:text="${p.doctorName}">-</td>
+                        <td th:text="${p.prescribedDate}">-</td>
+                        <td th:text="${p.totalAmount} + 'đ'">-</td>
+                        <td><span class="status-pending">Chờ cấp phát</span></td>
+                        <td>
+                            <form th:action="@{/admin/dispense/{id}(id=${p.prescriptionId})}" method="post" onsubmit="return confirm('Xác nhận cấp phát?')">
+                                <button type="submit" class="btn-dispense btn-sm">Cấp phát</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
